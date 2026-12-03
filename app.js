@@ -25,6 +25,15 @@
     function formulaCell(formula,boxed=false){
       let el=document.createElement('span');if(boxed)el.className='formula-box';renderMath(el,formula);return el;
     }
+    function formulaBody(item){
+      const latex=item.formula||item.value;
+      if(latex) return formulaCell(latex,item.boxed);
+      const plain=document.createElement('span');
+      plain.className='formula-plain';
+      plain.textContent=item.text||'';
+      return plain;
+    }
+    const quizList=formulaList.filter(item=>item.formula && item.quiz!==false);
     function notationHTML(s){
       const box=document.createElement('span');
       (s||'').split('; ').forEach((chunk,i)=>{
@@ -35,10 +44,19 @@
       });
       return box;
     }
+    function sectionNumber(section){
+      const hit=String(section).match(/^(\d+)\./);
+      return hit?Number(hit[1]):0;
+    }
     function listScreen(target,items,type){
       const root=$(target);root.replaceChildren();
       const sections=[...new Set(items.map(x=>x.section||'Постоянные'))];
+      let lectureShown=false;
       for(const section of sections){
+        if(!lectureShown && sectionNumber(section)>=26){
+          root.append(text('h2','lecture-date','4 декабря'));
+          lectureShown=true;
+        }
         const block=document.createElement('section');block.className='section-block';
         block.append(text('h2','section-title',section));
         const subset=items.filter(x=>(x.section||'Постоянные')===section);
@@ -52,7 +70,7 @@
         subset.forEach((f,i)=>{
           const row=document.createElement('tr');
           row.append(text('td','col-num',String(f.id||i+1)),text('td','col-name',f.name));
-          const fm=document.createElement('td');fm.className='col-formula';fm.append(formulaCell(f.formula||f.value, f.boxed));row.append(fm);
+          const fm=document.createElement('td');fm.className='col-formula';fm.append(formulaBody(f));row.append(fm);
           const notation=document.createElement('td');notation.className='col-notation';notation.append(notationHTML(f.notation||''));row.append(notation);
           tb.append(row);
         });table.append(tb);desktop.append(table);block.append(desktop);
@@ -62,7 +80,7 @@
           const card=document.createElement('article');card.className='formula-card';
           const head=document.createElement('div');head.className='card-top';
           head.append(text('span','card-num',String(f.id||i+1)),text('h3','card-name',f.name));card.append(head);
-          const fm=document.createElement('div');fm.className='card-formula';fm.append(formulaCell(f.formula||f.value,f.boxed));card.append(fm);
+          const fm=document.createElement('div');fm.className='card-formula';fm.append(formulaBody(f));card.append(fm);
           if(f.base){const base=text('div','card-base','Из: ');base.append(formulaCell(f.base));card.append(base);}
           if(f.notation){const nt=document.createElement('p');nt.className='card-notation';nt.append(notationHTML(f.notation));card.append(nt);}
           mobile.append(card);
@@ -71,17 +89,22 @@
     }
     function selectMode(value){
       mode=value;
-      if(value==='all'){begin(formulaList);return;}
-      const topics=[...new Set(formulaList.map(f=>f.section))];
+      if(value==='all'){begin(quizList);return;}
+      const topics=[...new Set(quizList.map(f=>f.section))];
       $('topics-title').textContent=value==='one'?'Выбор темы':'Выбор нескольких тем';
       $('topics-hint').textContent=value==='one'?'Нажми на нужную тему.':'Отметь нужные темы и нажми «Начать тест».';
       const list=$('topics-list');list.replaceChildren();chosen=[];
+      let lectureShown=false;
       topics.forEach(sec=>{
-        const count=formulaList.filter(f=>f.section===sec).length;
+        if(!lectureShown && sectionNumber(sec)>=26){
+          list.append(text('h2','lecture-date','4 декабря'));
+          lectureShown=true;
+        }
+        const count=quizList.filter(f=>f.section===sec).length;
         if(value==='one') {
           const btn=document.createElement('button');btn.type='button';btn.className='topic-item';
           btn.append(text('span','topic-name',sec),text('span','topic-count',String(count)));
-          btn.addEventListener('click',()=>begin(formulaList.filter(f=>f.section===sec)));
+          btn.addEventListener('click',()=>begin(quizList.filter(f=>f.section===sec)));
           list.append(btn);
         } else {
           const label=document.createElement('label');label.className='topic-item topic-check';
@@ -97,7 +120,7 @@
       show('topics');
     }
     function begin(formulas){
-      pool=shuffle(formulas);index=0;correctCount=0;
+      pool=shuffle(formulas.filter(item=>item.formula && item.quiz!==false));index=0;correctCount=0;
       show('quiz');next();
     }
     function next(){
@@ -108,7 +131,7 @@
       $('quiz-progress').textContent=`${index+1} / ${pool.length}`;
       $('quiz-section').textContent=cur.section;
       $('quiz-question').textContent=cur.name;
-      const distractors=shuffle(formulaList.filter(f=>f.id!==cur.id && f.formula!==cur.formula)).slice(0,3);
+      const distractors=shuffle(quizList.filter(f=>f.id!==cur.id && f.formula!==cur.formula)).slice(0,3);
       const options=shuffle([cur,...distractors]);
       const list=$('quiz-answers');list.replaceChildren();
       options.forEach((o,i)=>{
@@ -140,7 +163,7 @@
       show('result');
     }
     function init(){
-      $('menu-count').textContent=`${formulaList.length} формул · ${equivalents.length} эквивалентов · версия 06.11.2026`;
+      $('menu-count').textContent=`${formulaList.length} карточек · ${quizList.length} в тесте A–D · версия 04.12.2026`;
       $('btn-start').addEventListener('click',()=>show('mode'));
       $('btn-list').addEventListener('click',()=>{listScreen('formulas-list',formulaList);show('list');});
       $('btn-equiv').addEventListener('click',()=>{listScreen('equiv-list',equivalents);show('equiv');});
@@ -148,7 +171,7 @@
       $('btn-mode-one').addEventListener('click',()=>selectMode('one'));
       $('btn-mode-all').addEventListener('click',()=>selectMode('all'));
       $('btn-mode-multi').addEventListener('click',()=>selectMode('multi'));
-      $('btn-topics-go').addEventListener('click',()=>begin(formulaList.filter(f=>chosen.includes(f.section))));
+      $('btn-topics-go').addEventListener('click',()=>begin(quizList.filter(f=>chosen.includes(f.section))));
       $('btn-next').addEventListener('click',()=>{index++;next();});
       $('btn-retry').addEventListener('click',()=>begin(pool));
       document.querySelectorAll('[data-go]').forEach(btn=>btn.addEventListener('click',()=>show(btn.dataset.go)));

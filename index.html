@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="description" content="Тренажёр формул по физике: тест A–D, справочник и игра Собери формулу" />
+  <meta name="description" content="Тренажёр формул по физике: карточки, тест A–D и справочник" />
   <title>Формулы по физике</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-  <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="game.css" />
+  <link rel="stylesheet" href="styles.css?v=20261204-topics" />
+  <link rel="stylesheet" href="game.css?v=20261204-topics" />
 </head>
 <body>
   <!-- Главное меню -->
@@ -19,10 +19,10 @@
     <div class="menu">
       <p class="menu-eyebrow">Справочник и тест</p>
       <h1 class="menu-title">Формулы<br />по физике</h1>
-      <p class="menu-sub">Тест A–D по всем формулам и отдельная игра «Собери формулу» по разделам 8–12. В справочнике 154 формулы.</p>
+      <p class="menu-sub">Карточки как в Anki: на лицевой стороне название, по нажатию открывается формула. Есть тест A–D и справочник. Новая тема — 4 декабря.</p>
       <div class="menu-actions">
+        <button type="button" class="btn btn-primary" id="btn-cards">Карточки</button>
         <button type="button" class="btn btn-primary" id="btn-start">Начать тест A–D</button>
-        <button type="button" class="btn btn-primary" id="btn-builder">Собери формулу</button>
         <button type="button" class="btn btn-ghost" id="btn-list">Все формулы</button>
         <button type="button" class="btn btn-ghost" id="btn-equiv">Эквивалентные формулы</button>
         <button type="button" class="btn btn-ghost" id="btn-const">Постоянные</button>
@@ -87,49 +87,61 @@
     <div class="menu result"><p class="menu-eyebrow">Готово</p><h1 class="menu-title" id="result-score">0 / 0</h1><p class="menu-sub" id="result-text"></p><div class="menu-actions"><button type="button" class="btn btn-primary" id="btn-retry">Пройти ещё раз</button><button type="button" class="btn btn-ghost" data-go="mode">Сменить темы</button><button type="button" class="btn btn-ghost" data-go="menu">В меню</button></div></div>
   </section>
 
-  <!-- НОВОЕ: выбор тем игры «Собери формулу» -->
-  <section id="screen-builder-topics" class="screen">
-    <header class="topbar"><button type="button" class="btn-back" data-builder-back="screen-menu" aria-label="Назад">←</button><h2 class="topbar-title">Собери формулу</h2><span class="topbar-spacer"></span></header>
-    <div class="builder-wrap">
-      <h1 class="builder-heading">Выбери темы</h1>
-      <p class="builder-subtext">Только разделы 8–12: МКТ, распределения, термодинамика, теплоёмкость и физические постоянные. Выбери одну или несколько тем — символы перемешаются.</p>
-      <div class="builder-topic-actions"><button type="button" class="btn btn-ghost" id="builder-select-all">Выбрать все</button><button type="button" class="btn btn-ghost" id="builder-select-none">Снять выбор</button></div>
-      <div id="builder-topic-list" class="builder-topic-list"></div>
-      <p class="builder-available" id="builder-available"></p>
-      <button type="button" class="btn btn-primary builder-wide" id="builder-play">Начать игру</button>
+  <!-- Карточки в стиле Anki -->
+  <section id="screen-cards-topics" class="screen">
+    <header class="topbar">
+      <button type="button" class="btn-back" data-cards-back="screen-menu" aria-label="Назад">←</button>
+      <h2 class="topbar-title">Карточки</h2>
+      <span class="topbar-spacer"></span>
+    </header>
+    <div class="cards-wrap">
+      <p class="cards-sub">На карточке написано название. Нажми на неё — она перевернётся и покажет формулу.</p>
+      <div id="cards-topic-list" class="cards-topic-list"></div>
+      <div class="cards-topic-actions">
+        <button type="button" class="btn btn-ghost" id="cards-select-date">Только 4 декабря</button>
+        <button type="button" class="btn btn-ghost" id="cards-select-all">Все темы</button>
+      </div>
+      <p class="cards-available" id="cards-available"></p>
+      <button type="button" class="btn btn-primary cards-wide" id="cards-play">Начать</button>
     </div>
   </section>
 
-  <!-- НОВОЕ: сама игра, слотами прямо внутри формулы KaTeX -->
-  <section id="screen-builder" class="screen">
-    <header class="topbar"><button type="button" class="btn-back" data-builder-back="screen-menu" aria-label="В меню">←</button><h2 class="topbar-title">Собери формулу</h2><span class="quiz-progress" id="builder-progress">1 / 1</span></header>
-    <main class="builder-wrap builder-game">
-      <div class="builder-status"><span id="builder-section"></span><span id="builder-score">Верно: 0</span></div>
-      <h2 id="builder-name" class="builder-heading"></h2>
-      <p class="builder-subtext">Перетащи символы в пустые прямоугольники. На телефоне можно нажать на символ, чтобы заполнить следующее место.</p>
-      <div class="builder-math-card"><div id="builder-formula" class="builder-formula" aria-label="Формула с пропусками"></div></div>
-      <h3 class="builder-pool-heading">Символы</h3>
-      <div id="builder-tokens" class="builder-tokens"></div>
-      <p id="builder-feedback" class="builder-feedback" hidden></p>
-      <div id="builder-answer" class="builder-answer" hidden></div>
-      <div class="builder-actions">
-        <button type="button" class="btn btn-primary builder-wide" id="builder-check">Проверить</button>
-        <div class="builder-actions-row">
-          <button type="button" class="btn btn-ghost" id="builder-clear">Очистить</button>
-          <button type="button" class="btn btn-ghost" id="builder-reveal">Показать формулу</button>
+  <section id="screen-cards" class="screen">
+    <header class="topbar">
+      <button type="button" class="btn-back" data-cards-back="screen-cards-topics" aria-label="К темам">←</button>
+      <h2 class="topbar-title" id="cards-top-title">Карточки</h2>
+      <span class="quiz-progress" id="cards-progress">1 / 1</span>
+    </header>
+    <main class="cards-wrap">
+      <div class="flip-card" id="flip-card" role="button" tabindex="0" aria-pressed="false" aria-label="Перевернуть карточку">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <p class="flip-date" id="card-date" hidden>4 декабря</p>
+            <p class="flip-kicker" id="card-kicker"></p>
+            <h2 class="flip-name" id="card-name"></h2>
+            <p class="flip-hint" id="card-hint">Нажми, чтобы перевернуть</p>
+          </div>
+          <div class="flip-face flip-back">
+            <p class="flip-date" id="card-back-date" hidden>4 декабря</p>
+            <p class="flip-kicker" id="card-back-kicker"></p>
+            <p class="flip-back-name" id="card-back-name"></p>
+            <p class="flip-label" id="card-back-label">Формула</p>
+            <div class="flip-formula" id="card-formula"></div>
+            <p class="flip-text" id="card-text" hidden></p>
+            <p class="flip-notation" id="card-notation"></p>
+          </div>
         </div>
-        <button type="button" class="btn btn-ghost builder-wide" id="builder-skip">Пропустить</button>
-        <button type="button" class="btn btn-primary builder-wide" id="builder-next" hidden>Следующая</button>
       </div>
+      <div class="cards-nav">
+        <button type="button" class="btn btn-ghost" id="card-prev">Предыдущая</button>
+        <button type="button" class="btn btn-primary" id="card-next">Следующая</button>
+      </div>
+      <button type="button" class="btn btn-ghost cards-wide" id="card-shuffle">Перемешать</button>
     </main>
   </section>
-  <!-- НОВОЕ: результат игры -->
-  <section id="screen-builder-result" class="screen">
-    <div class="menu result"><p class="menu-eyebrow">Игра окончена</p><h1 class="menu-title" id="builder-final-score">0 / 0</h1><p class="menu-sub" id="builder-final-text"></p><div class="menu-actions"><button type="button" class="btn btn-primary" id="builder-again">Сыграть ещё раз</button><button type="button" class="btn btn-ghost" data-builder-back="screen-builder-topics">Сменить темы</button><button type="button" class="btn btn-ghost" data-builder-back="screen-menu">В меню</button></div></div>
-  </section>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="formulas.js?v=20261106-154"></script>
-  <script src="app.js?v=20261106-154"></script>
-  <script src="game.js?v=20261106-154"></script>
+  <script src="formulas.js?v=20261204-topics"></script>
+  <script src="app.js?v=20261204-topics"></script>
+  <script src="game.js?v=20261204-topics"></script>
 </body>
 </html>
